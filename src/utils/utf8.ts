@@ -157,7 +157,8 @@ export function utf8DecodeJs(bytes: Uint8Array, inputOffset: number, byteLength:
   return result;
 }
 
-const sharedTextDecoder = new TextDecoder();
+// `ignoreBOM` keeps a leading U+FEFF as part of the string, as `utf8DecodeJs()` does.
+const sharedTextDecoder = new TextDecoder("utf-8", { ignoreBOM: true });
 
 // This threshold should be determined by benchmarking, which might vary in engines and input data.
 // Run `npx ts-node benchmark/decode-string.ts` for details.
