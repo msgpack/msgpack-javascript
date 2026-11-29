@@ -64,6 +64,19 @@ describe("encode", () => {
     it("encodes { foo: undefined } to {} with `ignoreUndefined: true`", () => {
       assert.deepStrictEqual(decode(encode({ foo: undefined, bar: 42 }, { ignoreUndefined: true })), { bar: 42 });
     });
+
+    it("reads each property once with `ignoreUndefined: true`", () => {
+      let reads = 0;
+      const object = {
+        get foo() {
+          reads++;
+          return reads === 1 ? "bar" : undefined;
+        },
+      };
+      const encoded = encode(object, { ignoreUndefined: true });
+      assert.strictEqual(reads, 1);
+      assert.deepStrictEqual(decode(encoded), { foo: "bar" });
+    });
   });
 
   context("ArrayBuffer as buffer", () => {

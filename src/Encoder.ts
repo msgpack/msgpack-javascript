@@ -392,26 +392,7 @@ export class Encoder<ContextType = undefined> {
     }
   }
 
-  private countWithoutUndefined(object: Record<string, unknown>, keys: ReadonlyArray<string>): number {
-    let count = 0;
-
-    for (const key of keys) {
-      if (object[key] !== undefined) {
-        count++;
-      }
-    }
-
-    return count;
-  }
-
-  private encodeMap(object: Record<string, unknown>, depth: number) {
-    const keys = Object.keys(object);
-    if (this.sortKeys) {
-      keys.sort();
-    }
-
-    const size = this.ignoreUndefined ? this.countWithoutUndefined(object, keys) : keys.length;
-
+  private writeMapHeader(size: number) {
     if (size < 16) {
       // fixmap
       this.writeU8(0x80 + size);
@@ -426,13 +407,35 @@ export class Encoder<ContextType = undefined> {
     } else {
       throw new Error(`Too large map object: ${size}`);
     }
+  }
 
-    for (const key of keys) {
-      const value = object[key];
+  private encodeMap(object: Record<string, unknown>, depth: number) {
+    const keys = Object.keys(object);
+    if (this.sortKeys) {
+      keys.sort();
+    }
 
-      if (!(this.ignoreUndefined && value === undefined)) {
+    if (this.ignoreUndefined) {
+      // Each property is read once, so that the size in the header matches the
+      // entries even if a getter returns a different value on each read.
+      const entries: Array<[string, unknown]> = [];
+      for (const key of keys) {
+        const value = object[key];
+        if (value !== undefined) {
+          entries.push([key, value]);
+        }
+      }
+
+      this.writeMapHeader(entries.length);
+      for (const [key, value] of entries) {
         this.encodeString(key);
         this.doEncode(value, depth + 1);
+      }
+    } else {
+      this.writeMapHeader(keys.length);
+      for (const key of keys) {
+        this.encodeString(key);
+        this.doEncode(object[key], depth + 1);
       }
     }
   }
