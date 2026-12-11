@@ -45,6 +45,9 @@ export function encodeTimeSpecToTimestamp({ sec, nsec }: TimeSpec): Uint8Array {
 
 export function encodeDateToTimeSpec(date: Date): TimeSpec {
   const msec = date.getTime();
+  if (!Number.isFinite(msec)) {
+    throw new RangeError("Invalid time value");
+  }
   const sec = Math.floor(msec / 1e3);
   const nsec = (msec - sec * 1e3) * 1e6;
 
