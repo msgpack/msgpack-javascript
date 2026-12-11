@@ -27,6 +27,10 @@ const SPECS = {
 
 describe("codec: timestamp 32/64/96", () => {
   context("encode / decode", () => {
+    it("rejects an Invalid Date instead of encoding the Unix epoch", () => {
+      assert.throws(() => encode(new Date(NaN)), RangeError);
+    });
+
     for (const name of Object.keys(SPECS)) {
       const value = SPECS[name]!;
 
