@@ -1,6 +1,7 @@
 import assert from "assert";
 import util from "util";
 import {
+  Encoder,
   encode,
   decode,
   encodeDateToTimeSpec,
@@ -27,6 +28,18 @@ const SPECS = {
 
 describe("codec: timestamp 32/64/96", () => {
   context("encode / decode", () => {
+    it("rejects an invalid Date instead of encoding the Unix epoch", () => {
+      const date = new Date(NaN);
+      assert.throws(() => encode(date), RangeError);
+      assert.throws(() => encodeDateToTimeSpec(date), RangeError);
+    });
+
+    it("can encode the epoch after rejecting a nested invalid Date", () => {
+      const encoder = new Encoder();
+      assert.throws(() => encoder.encode({ time: new Date(NaN) }), RangeError);
+      assert.deepStrictEqual(decode(encoder.encode(new Date(0))), new Date(0));
+    });
+
     for (const name of Object.keys(SPECS)) {
       const value = SPECS[name]!;
 
